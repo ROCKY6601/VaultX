@@ -47,10 +47,22 @@ jobs:
           DIR=$(dirname "$SETTINGS")
           echo "Project folder: $DIR"
           cd "$DIR"
-          gradle assembleRelease --no-daemon --stacktrace
+
+          # Downloads kabhi 429 (Too Many Requests) de dete hain, isliye 3 baar try karo
+          OK=0
+          for i in 1 2 3; do
+            echo "=== Build attempt $i of 3 ==="
+            if gradle assembleRelease --no-daemon --stacktrace; then
+              OK=1
+              break
+            fi
+            echo "Build failed. Waiting 60s before retry..."
+            sleep 60
+          done
+          [ "$OK" = "1" ] || exit 1
           echo "APK_DIR=$PWD" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: VaultX-apk
+          name: MAX-apk
           path: ${{ env.APK_DIR }}/app/build/outputs/apk/release/*.apk
